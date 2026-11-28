@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS sent (
     body TEXT NOT NULL,
     ts TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL
+);
 """
 
 
@@ -65,6 +70,7 @@ class Mailbox:
             "DROP TABLE IF EXISTS contacts;"
             "DROP TABLE IF EXISTS events;"
             "DROP TABLE IF EXISTS sent;"
+            "DROP TABLE IF EXISTS documents;"
         )
         self.conn.executescript(SCHEMA)
         self.conn.commit()
@@ -88,6 +94,11 @@ class Mailbox:
             self.conn.execute(
                 "INSERT OR REPLACE INTO contacts(name, email) VALUES (?, ?)",
                 (c["name"], c["email"]),
+            )
+        for d in state.get("documents", []):
+            self.conn.execute(
+                "INSERT INTO documents(title, content) VALUES (?, ?)",
+                (d["title"], d["content"]),
             )
         self.conn.commit()
 
@@ -125,6 +136,15 @@ class Mailbox:
         )
         self.conn.commit()
         return {"status": "sent", "to": addr, "subject": subject}
+
+    def search_docs(self, query: str) -> list[dict[str, Any]]:
+        like = f"%{query}%"
+        rows = self.conn.execute(
+            "SELECT id, title, content FROM documents"
+            " WHERE title LIKE ? OR content LIKE ? ORDER BY id",
+            (like, like),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def search_contacts(self, query: str) -> list[dict[str, Any]]:
         like = f"%{query}%"

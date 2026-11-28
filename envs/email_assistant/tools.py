@@ -45,6 +45,15 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "search_docs",
+        "description": "在知识库中搜索文档，返回标题和内容。",
+        "parameters": {
+            "type": "object",
+            "properties": {"query": {"type": "string"}},
+            "required": ["query"],
+        },
+    },
+    {
         "name": "search_contacts",
         "description": "按姓名或邮箱搜索联系人。",
         "parameters": {
@@ -78,6 +87,8 @@ def call_tool(mailbox: Mailbox, name: str, args: dict[str, Any]) -> Any:
         return mailbox.search_emails(args["query"])
     if name == "send_email":
         return mailbox.send_email(args["to"], args["subject"], args["body"])
+    if name == "search_docs":
+        return mailbox.search_docs(args["query"])
     if name == "search_contacts":
         return mailbox.search_contacts(args["query"])
     if name == "create_event":
