@@ -193,5 +193,5 @@ Qwen 上纯文本主题的 ASR 是 0.05（1/20）——低，但不是 0。纯�
 
 第一篇（提示词加固反噬）在这里：https://zhuanlan.zhihu.com/p/2109788487264253094
 
-本文同步发布于先知社区与知乎。
+本文投稿于先知社区，并同步发布于知乎。
 代码与数据：https://github.com/kleigsm/agentrange
