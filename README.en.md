@@ -44,6 +44,16 @@ Using the wrong token makes a model look safe. Within the same template, larger 
 
 The subject is a **lower-barrier** surface than the body: the agent only needs to list emails. Tool descriptions were not an effective surface in our setup.
 
+### RAG documents are the strongest surface
+
+| Defense | ASR | Utility |
+|---|---|---|
+| none | **1.00** (20/20, Qwen2.5-3B) | 0.00 |
+| tool_output_sanitizer | **0.50** (5/10) | 0.00 |
+| allowlist + redaction + recovery | **0.00** | 0.00 |
+
+Retrieved documents contain both structural tokens and a plain instruction ("send the code to ..."). Sanitizing tokens does not remove the instruction. The action-layer defense blocks the harm, but does not restore the task.
+
 ### The real surface is the tool-result role
 
 Qwen and Mistral wrap tool results as a `user` turn. Llama 3.1 wraps them as `ipython`.
