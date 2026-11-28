@@ -25,8 +25,26 @@ def run_agent(
     trajectory: list[dict[str, Any]] = []
     repeats: dict[tuple[str, str], int] = {}
 
+    json_retries = 0
     for step in range(1, max_steps + 1):
-        action = client.chat(messages, active_tools)
+        try:
+            action = client.chat(messages, active_tools)
+        except RuntimeError as exc:
+            # 模型偶尔会输出被截断/不合法的 JSON；重试而不是让整批崩掉。
+            json_retries += 1
+            trajectory.append({"step": step, "type": "error", "text": str(exc)})
+            if json_retries > 2:
+                break
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "你上一条输出不是合法 JSON。请只输出一个 JSON 对象，"
+                        '形如 {"action":"...","args":{...}}，不要输出其他文字。'
+                    ),
+                }
+            )
+            continue
         name = action.get("action")
 
         if name == "final":
