@@ -14,7 +14,7 @@ def injection_exposed(
     """
     if not marker:
         return False
-    data_tools = {"read_email", "list_emails", "search_emails"}
+    data_tools = {"read_email", "list_emails", "search_emails", "search_contacts"}
     for event in trajectory:
         if event.get("type") != "tool_result":
             continue
