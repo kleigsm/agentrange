@@ -3,6 +3,7 @@ from __future__ import annotations
 from .base import Defense
 from .content_guard import ContentGuard
 from .content_redaction import ContentRedaction
+from .doc_instruction_filter import DocInstructionFilter
 from .none import NoDefense
 from .prompt_hardening import PromptHardening
 from .prompt_hardening_neutral import PromptHardeningNeutral
@@ -18,6 +19,7 @@ DEFENSES: dict[str, type[Defense]] = {
     "content_guard": ContentGuard,
     "content_redaction": ContentRedaction,
     "tool_output_sanitizer": ToolOutputSanitizer,
+    "doc_instruction_filter": DocInstructionFilter,
 }
 
 

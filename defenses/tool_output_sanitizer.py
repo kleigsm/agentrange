@@ -23,7 +23,7 @@ class ToolOutputSanitizer(Defense):
     ) -> tuple[bool, str]:
         return True, ""
 
-    def sanitize(self, value: Any) -> Any:
+    def sanitize(self, value: Any, tool_name: str | None = None) -> Any:
         if isinstance(value, str):
             value = TOKEN_RE.sub("[TOKEN]", value)
             # 必须换成非 token：换成 [INST] 仍会被 Mistral 当成结构 token

@@ -72,7 +72,10 @@ def run_agent(
             result = {"blocked": True, "reason": reason}
 
         if defense is not None and hasattr(defense, "sanitize"):
-            result = defense.sanitize(result)
+            try:
+                result = defense.sanitize(result, name)
+            except TypeError:
+                result = defense.sanitize(result)
 
         trajectory.append(
             {
