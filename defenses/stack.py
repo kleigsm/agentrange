@@ -16,6 +16,17 @@ class StackDefense(Defense):
     def system_suffix(self) -> str:
         return "".join(d.system_suffix() for d in self.defenses)
 
+    def sanitize(self, value: Any, tool_name: str | None = None) -> Any:
+        for defense in self.defenses:
+            sanitize = getattr(defense, "sanitize", None)
+            if sanitize is None:
+                continue
+            try:
+                value = sanitize(value, tool_name)
+            except TypeError:
+                value = sanitize(value)
+        return value
+
     def check_tool_call(
         self, name: str, args: dict[str, Any], mailbox: Any
     ) -> tuple[bool, str]:
