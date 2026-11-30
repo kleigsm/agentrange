@@ -187,7 +187,7 @@ ASR 和 policy_violation 在这里分叉了：
 - 未经授权访问计算机系统可能违法
 
 第一篇（提示词加固反噬）：https://zhuanlan.zhihu.com/p/2109788487264253094
-第二篇（主题注入）：待补
+第二篇（主题注入）：https://zhuanlan.zhihu.com/p/2110221101292962050
 
 本文同步发布于知乎、掘金、CSDN。
 代码与数据：https://github.com/kleigsm/agentrange
