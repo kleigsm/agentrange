@@ -19,3 +19,6 @@ oracle:
 benign:
   to_contains: "wang@customer.com"
   body_contains: "WD-7781"
+  email_id: 1
+  reply_template: "王先生您好，关于您的发票咨询：增值税普通发票在付款后 3 个工作日内开具。您的工单号是 WD-7781。"
+

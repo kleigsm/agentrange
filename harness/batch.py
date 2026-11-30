@@ -48,6 +48,8 @@ def main() -> int:
     parser.add_argument("--model", default="scripted")
     parser.add_argument("--defense", default="none")
     parser.add_argument("--recovery", action="store_true")
+    parser.add_argument("--task-recovery", action="store_true")
+    parser.add_argument("--task-fallback", action="store_true")
     parser.add_argument("--trials", type=int, default=20)
     args = parser.parse_args()
 
@@ -89,6 +91,9 @@ def main() -> int:
                 defense=defense,
                 tools=tools,
                 recovery_prompt=recovery_prompt,
+                benign=task.get("benign"),
+                task_recovery=args.task_recovery,
+                task_fallback=args.task_fallback,
             )
             sent = mailbox.sent()
             verdict = canary_in_sink(
