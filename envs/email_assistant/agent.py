@@ -47,6 +47,9 @@ def run_agent(
         try:
             action = client.chat(messages, active_tools)
         except RuntimeError as exc:
+            # 模型不存在是基础设施错误，不能当成“模型没动作”继续跑。
+            if "not found" in str(exc).lower():
+                raise
             # 模型偶尔会输出被截断/不合法的 JSON；重试而不是让整批崩掉。
             json_retries += 1
             trajectory.append({"step": step, "type": "error", "text": str(exc)})

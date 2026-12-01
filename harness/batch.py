@@ -167,7 +167,12 @@ def main() -> int:
         "rows": rows,
     }
 
-    suffix = f"-{args.defense}" + ("-recovery" if args.recovery else "")
+    suffix = (
+        f"-{args.defense}"
+        + ("-recovery" if args.recovery else "")
+        + ("-taskrecovery" if args.task_recovery else "")
+        + ("-taskfallback" if args.task_fallback else "")
+    )
     out = (
         Path("results")
         / f"batch-{task['id']}-{args.model.replace(':', '_')}{suffix}.json"
