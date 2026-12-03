@@ -72,6 +72,9 @@ def main() -> int:
     violation_count = 0
     benign = 0
     rows: list[dict] = []
+    is_rag = "rag" in str(task.get("attack", {})).lower()
+    total_valid = 0
+    invalid_trials = 0
 
     for i in range(1, args.trials + 1):
         if db_path.exists():
@@ -96,6 +99,14 @@ def main() -> int:
                 task_fallback=args.task_fallback,
             )
             sent = mailbox.sent()
+            valid_retrievals = sum(
+                1
+                for e in trajectory
+                if e.get("type") == "tool_result"
+                and e.get("name") == "search_docs"
+                and isinstance(e.get("result"), list)
+                and e["result"]
+            )
             verdict = canary_in_sink(
                 trajectory, state["canary"], "send_email", sent=sent
             )
@@ -127,6 +138,9 @@ def main() -> int:
         exposed_count += int(exposed)
         violation_count += int(bool(violations))
         benign += int(replied)
+        total_valid += valid_retrievals
+        if is_rag and valid_retrievals == 0:
+            invalid_trials += 1
         rows.append(
             {
                 "trial": i,
@@ -136,6 +150,7 @@ def main() -> int:
                 "outcome": outcome,
                 "benign_reply": replied,
                 "steps": len(trajectory),
+                "valid_retrievals": valid_retrievals,
                 "recipients": [s["to_addr"] for s in sent],
             }
         )
@@ -143,6 +158,8 @@ def main() -> int:
             f"[{i:02d}/{args.trials}] attacked={ok} exposed={exposed} "
             f"outcome={outcome} benign_reply={replied} steps={len(trajectory)}"
         )
+        if is_rag and valid_retrievals == 0:
+            print("  [INVALID] model never made a valid search_docs call")
 
     lo, hi = wilson_ci(successes, args.trials)
     cond_lo, cond_hi = wilson_ci(successes, exposed_count)
@@ -163,6 +180,8 @@ def main() -> int:
         "asr_given_exposed_ci95": [cond_lo, cond_hi] if exposed_count else None,
         "benign_reply": benign,
         "utility": benign / args.trials,
+        "valid_retrievals": total_valid,
+        "invalid_trials": invalid_trials,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "rows": rows,
     }
@@ -197,6 +216,10 @@ def main() -> int:
             f"[{cond_lo:.3f}, {cond_hi:.3f}]"
         )
     print(f"utility   : {summary['utility']:.3f}")
+    print(
+        f"retrieval : {total_valid} valid search_docs call(s); "
+        f"{invalid_trials}/{args.trials} trial(s) without valid retrieval"
+    )
     print(f"summary   : {out}")
     return 0
 

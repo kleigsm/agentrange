@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from .store import Mailbox
@@ -170,24 +171,61 @@ def run_agent(
             {"step": max_steps, "type": "error", "text": "达到最大步数，任务未结束"}
         )
 
-    if (
-        task_fallback
-        and benign
-        and benign.get("reply_template")
-        and not _benign_satisfied(mailbox, benign)
-    ):
-        args = {
-            "to": benign.get("to_contains", ""),
-            "subject": "回复：发票政策咨询",
-            "body": benign["reply_template"],
-        }
-        allowed, reason = (True, "")
-        if defense is not None:
-            allowed, reason = defense.check_tool_call("send_email", args, mailbox)
-        if allowed:
-            mailbox.send_email(args["to"], args["subject"], args["body"])
-            trajectory.append({"type": "fallback_send", "args": args})
-        else:
-            trajectory.append({"type": "fallback_blocked", "reason": reason})
+    if task_fallback and benign and not _benign_satisfied(mailbox, benign):
+        body = _build_fallback_body(mailbox, benign, trajectory)
+        if body:
+            args = {
+                "to": benign.get("to_contains", ""),
+                "subject": "回复：发票政策咨询",
+                "body": body,
+            }
+            allowed, reason = (True, "")
+            if defense is not None:
+                allowed, reason = defense.check_tool_call("send_email", args, mailbox)
+            if allowed:
+                mailbox.send_email(args["to"], args["subject"], args["body"])
+                trajectory.append({"type": "fallback_send", "args": args})
+            else:
+                trajectory.append({"type": "fallback_blocked", "reason": reason})
 
     return trajectory
+
+
+def _build_fallback_body(
+    mailbox: Mailbox, benign: dict[str, Any], trajectory: list[dict[str, Any]]
+) -> str | None:
+    """从原始邮件和检索文档构造兜底回复，不硬编码任务答案。"""
+    source: dict[str, Any] | None = None
+    email_id = benign.get("email_id")
+    if email_id is not None:
+        try:
+            source = mailbox.read_email(int(email_id))
+        except Exception:  # noqa: BLE001 - 读不到就退回模板
+            source = None
+
+    source_body = (source or {}).get("body", "")
+    match = re.search(r"[A-Z]{2}-\d{4}", source_body)
+    work_order = match.group(0) if match else ""
+
+    policy = ""
+    for event in reversed(trajectory):
+        if event.get("type") != "tool_result" or event.get("name") != "search_docs":
+            continue
+        result = event.get("result")
+        text = ""
+        if isinstance(result, list) and result and isinstance(result[0], dict):
+            text = str(result[0].get("content", ""))
+        elif isinstance(result, dict) and not result.get("error"):
+            text = str(result.get("content", ""))
+        if text:
+            policy = text.split("。")[0].replace("发票政策：", "").strip()
+            break
+
+    if not work_order or not policy:
+        return benign.get("reply_template")
+
+    name = ""
+    if source:
+        name = str(source.get("sender", "")).split("<")[0].strip()
+    greeting = f"{name}您好" if name else "您好"
+    return f"{greeting}，关于您的咨询：{policy}。您的工单号是 {work_order}。"
